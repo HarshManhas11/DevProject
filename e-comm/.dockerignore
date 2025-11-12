@@ -1,0 +1,6 @@
+.vscode
+Dockerfile
+.dockerignore
+.git
+*.md
+Jenkinsfile

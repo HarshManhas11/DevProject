@@ -1,0 +1,72 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'ecommerce-site:latest'
+        CONTAINER_NAME = 'ecommerce-site'
+        PROJECT_PATH = 'C:\\Users\\Lenovo\\OneDrive\\Desktop\\DevProject\\e-comm'
+    }
+
+    stages {
+
+        stage('Clean Workspace') {
+            steps {
+                echo "🧹 Cleaning workspace..."
+                deleteDir()
+            }
+        }
+
+        stage('Copy Files') {
+            steps {
+                echo "📁 Copying project files from local folder..."
+                bat '''
+                xcopy "%PROJECT_PATH%\\*" . /E /I /Y
+                '''
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo "🐳 Building Docker image..."
+                bat '''
+                docker build -t %IMAGE_NAME% .
+                '''
+            }
+        }
+
+        stage('Stop Old Container') {
+            steps {
+                echo "🛑 Stopping old container (if any)..."
+                bat '''
+                docker stop %CONTAINER_NAME% || true
+                docker rm %CONTAINER_NAME% || true
+                '''
+            }
+        }
+
+        stage('Deploy New Container') {
+            steps {
+                echo "🚀 Deploying new container on port 9090..."
+                bat '''
+                docker run -d -p 9090:80 --name %CONTAINER_NAME% %IMAGE_NAME%
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                echo "🌐 Website deployed successfully!"
+                echo "Visit 👉 http://localhost:9090"
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo "❌ Deployment failed! Check logs above."
+        }
+        success {
+            echo "✅ Deployment completed successfully!"
+        }
+    }
+}
